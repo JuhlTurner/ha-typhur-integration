@@ -14,7 +14,6 @@ through the Typhur cloud.
   temperature, and HVAC mode (HEAT while cooking, otherwise OFF)
 - Sensors per device: online status, cooking time, target temperature,
   cooking state, battery, WiFi signal
-- Probe and ambient temperature sensors per probe
 - Entities automatically become unavailable when the device reports offline
 
 ## Installation

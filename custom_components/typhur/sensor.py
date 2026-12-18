@@ -151,23 +151,6 @@ async def async_setup_entry(
             continue
         for description in DEVICE_SENSORS:
             entities.append(TyphurDeviceSensor(coordinator, device_id, description))
-        for probe in get_probes(device):
-            probe_color = probe.get("probeColor")
-            if probe_color:
-                entities.append(
-                    TyphurProbeTemperatureSensor(
-                        coordinator, device_id, str(probe_color), "curTemperature", "temperature"
-                    )
-                )
-                entities.append(
-                    TyphurProbeTemperatureSensor(
-                        coordinator,
-                        device_id,
-                        str(probe_color),
-                        "curAmbientTemperature",
-                        "ambient_temperature",
-                    )
-                )
     async_add_entities(entities)
 
 
@@ -193,33 +176,4 @@ class TyphurDeviceSensor(TyphurEntity, SensorEntity):
         return self.entity_description.value_fn(self.device)
 
 
-class TyphurProbeTemperatureSensor(TyphurEntity, SensorEntity):
-    """Temperature sensor for a single probe (probe or ambient reading)."""
 
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-
-    def __init__(
-        self,
-        coordinator,
-        device_id: str,
-        probe_color: str,
-        value_key: str,
-        suffix: str,
-    ) -> None:
-        """Initialize the probe sensor."""
-        super().__init__(coordinator, device_id)
-        self._probe_color = probe_color
-        self._value_key = value_key
-        label = probe_color.replace("probe", "Probe ")
-        self._attr_name = f"{label} {suffix.replace('_', ' ')}"
-        self._attr_unique_id = f"{device_id}_{probe_color}_{suffix}"
-
-    @property
-    def native_value(self) -> StateType:
-        """Return the probe temperature in Celsius."""
-        for probe in get_probes(self.device):
-            if probe.get("probeColor") == self._probe_color:
-                return fahrenheit_tenths_to_celsius(probe.get(self._value_key))
-        return None
