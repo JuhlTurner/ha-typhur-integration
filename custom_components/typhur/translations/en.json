@@ -34,6 +34,7 @@
       "status": { "name": "Status" },
       "cooking_time": { "name": "Cooking time" },
       "current_temperature": { "name": "Current temperature" },
+      "cooking_progress": { "name": "Cooking progress" },
       "target_temperature": { "name": "Target temperature" },
       "cooking_state": { "name": "Cooking state" },
       "battery": { "name": "Battery" },
