@@ -89,6 +89,7 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         key="status",
         translation_key="status",
         name="Status",
+        icon="mdi:information-outline",
         value_fn=lambda device: get_cmd_data(device).get("globalStatus"),
     ),
     TyphurSensorEntityDescription(
@@ -98,6 +99,7 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTime.MINUTES,
+        icon="mdi:timer-outline",
         value_fn=_first_cooking_time,
     ),
     TyphurSensorEntityDescription(
@@ -113,6 +115,7 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         key="cooking_state",
         translation_key="cooking_state",
         name="Cooking state",
+        icon="mdi:fire",
         value_fn=_cooking_state,
     ),
     TyphurSensorEntityDescription(
