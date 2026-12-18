@@ -10,7 +10,7 @@ from .api import TyphurApiClient
 from .const import CONF_COUNTRY, CONF_REGION, DOMAIN
 from .coordinator import TyphurDataUpdateCoordinator
 
-PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.SENSOR]
 
 type TyphurConfigEntry = ConfigEntry[TyphurDataUpdateCoordinator]
 
