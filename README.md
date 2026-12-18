@@ -11,9 +11,11 @@ through the Typhur cloud.
 - Automatic re-authentication handling and a reauth flow
 - Cloud polling of all devices bound to your account
 - Climate entity per device: current temperature (probe average), target
-  temperature, and HVAC mode (cooking vs. idle)
-- Sensors per device: cooking time, cooking state, battery, WiFi signal
-- Temperature sensor per probe
+  temperature, and HVAC mode (HEAT while cooking, otherwise OFF)
+- Sensors per device: online status, cooking time, target temperature,
+  cooking state, battery, WiFi signal
+- Probe and ambient temperature sensors per probe
+- Entities automatically become unavailable when the device reports offline
 
 ## Installation
 

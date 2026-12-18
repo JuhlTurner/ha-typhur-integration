@@ -33,6 +33,7 @@
     "sensor": {
       "status": { "name": "Status" },
       "cooking_time": { "name": "Cooking time" },
+      "target_temperature": { "name": "Target temperature" },
       "cooking_state": { "name": "Cooking state" },
       "battery": { "name": "Battery" },
       "wifi_signal": { "name": "WiFi signal" }
