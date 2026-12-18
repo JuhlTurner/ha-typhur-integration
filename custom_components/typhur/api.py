@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+
+_LOGGER = logging.getLogger(__name__)
 
 from .const import (
     API_BASE_URLS,
@@ -104,6 +107,12 @@ class TyphurApiClient:
         }
         data = await self._post(ENDPOINT_LOGIN, body, "none")
         if data.get("code") != RESPONSE_CODE_OK:
+            _LOGGER.warning(
+                "Typhur login failed for %s: code=%s msg=%s",
+                self._email,
+                data.get("code"),
+                data.get("msg"),
+            )
             raise TyphurAuthError(
                 f"Typhur login failed: {data.get('msg')} (code {data.get('code')})"
             )
@@ -128,6 +137,9 @@ class TyphurApiClient:
             await self.async_login()
             data = await self._post(ENDPOINT_DEVICE_LIST, {}, self._token)
         if data.get("code") != RESPONSE_CODE_OK:
+            _LOGGER.warning(
+                "Typhur device list failed: code=%s msg=%s", data.get("code"), data.get("msg")
+            )
             if data.get("code") in (RESPONSE_CODE_TOKEN_EXPIRED, "10", "11"):
                 raise TyphurAuthError(
                     f"Typhur authentication failed: {data.get('msg')}"
