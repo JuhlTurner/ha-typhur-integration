@@ -70,7 +70,7 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
         ]
         if not temps:
             return None
-        return round(sum(temps) / len(temps), 1)
+        return round(sum(temps) / len(temps))
 
     @property
     def native_target_temperature(self) -> float | None:

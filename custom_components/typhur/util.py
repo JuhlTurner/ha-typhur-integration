@@ -15,10 +15,10 @@ def md5_hex(value: str) -> str:
 
 
 def fahrenheit_tenths_to_celsius(value: float | int | None) -> float | None:
-    """Convert a temperature in tenths of a degree Fahrenheit to Celsius."""
+    """Convert a temperature in tenths of a degree Fahrenheit to whole Celsius."""
     if value is None:
         return None
-    return round((float(value) / 10.0 - 32.0) * 5.0 / 9.0, 1)
+    return round((float(value) / 10.0 - 32.0) * 5.0 / 9.0)
 
 
 def build_signed_headers(token: str, body: str, region_code: str) -> dict[str, str]:
