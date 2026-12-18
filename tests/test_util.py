@@ -25,8 +25,9 @@ def test_md5_hex():
 def test_fahrenheit_tenths_to_celsius():
     assert fahrenheit_tenths_to_celsius(32 * 10) == 0.0
     assert fahrenheit_tenths_to_celsius(212 * 10) == 100.0
-    assert fahrenheit_tenths_to_celsius(750) == round((75.0 - 32.0) * 5 / 9)
-    assert fahrenheit_tenths_to_celsius(1470) == 64.0
+    assert fahrenheit_tenths_to_celsius(750) == 23.9
+    assert fahrenheit_tenths_to_celsius(1470) == 63.9
+    assert fahrenheit_tenths_to_celsius(701) == 21.2
     assert fahrenheit_tenths_to_celsius(None) is None
 
 
