@@ -84,6 +84,18 @@ def _target_temperature(device: dict[str, Any]) -> StateType:
     return None
 
 
+def _current_temperature(device: dict[str, Any]) -> StateType:
+    """Return the average of all probe temperatures in Celsius."""
+    temps = [
+        t
+        for probe in get_probes(device)
+        if (t := fahrenheit_tenths_to_celsius(probe.get("curTemperature"))) is not None
+    ]
+    if not temps:
+        return None
+    return round(sum(temps) / len(temps))
+
+
 DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
     TyphurSensorEntityDescription(
         key="status",
@@ -101,6 +113,15 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         icon="mdi:timer-outline",
         value_fn=_first_cooking_time,
+    ),
+    TyphurSensorEntityDescription(
+        key="current_temperature",
+        translation_key="current_temperature",
+        name="Current temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=_current_temperature,
     ),
     TyphurSensorEntityDescription(
         key="target_temperature",
