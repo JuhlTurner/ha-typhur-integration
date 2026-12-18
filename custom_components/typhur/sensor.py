@@ -123,6 +123,11 @@ def _target_temperature(device: dict[str, Any]) -> StateType:
     return None
 
 
+def _ambient_temperature(device: dict[str, Any]) -> StateType:
+    """Return the ambient (grill chamber) temperature in Celsius."""
+    return fahrenheit_tenths_to_celsius(get_cmd_data(device).get("ambientTemperature"))
+
+
 def _current_temperature(device: dict[str, Any]) -> StateType:
     """Return the average of all probe temperatures in Celsius."""
     temps = [
@@ -161,6 +166,15 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         value_fn=_current_temperature,
+    ),
+    TyphurSensorEntityDescription(
+        key="ambient_temperature",
+        translation_key="ambient_temperature",
+        name="Ambient temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=_ambient_temperature,
     ),
     TyphurSensorEntityDescription(
         key="target_temperature",
