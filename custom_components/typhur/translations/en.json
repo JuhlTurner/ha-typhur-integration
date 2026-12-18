@@ -35,7 +35,15 @@
       "cooking_time": { "name": "Cooking time" },
       "cooking_state": { "name": "Cooking state" },
       "battery": { "name": "Battery" },
-      "wifi_signal": { "name": "WiFi signal" }
+      "wifi_signal": { "name": "WiFi signal" },
+      "probe_temperature": { "name": "Temperature" },
+      "probe_ambient_temperature": { "name": "Ambient temperature" },
+      "probe_target_temperature": { "name": "Target temperature" },
+      "probe_battery": { "name": "Battery" },
+      "probe_cooking_state": { "name": "Cooking state" },
+      "probe_cooking_mode": { "name": "Cooking mode" },
+      "probe_cooking_time": { "name": "Cooking time" },
+      "probe_cooking_remaining": { "name": "Cooking remaining" }
     }
   }
 }

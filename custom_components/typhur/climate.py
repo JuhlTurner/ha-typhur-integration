@@ -10,15 +10,15 @@ from homeassistant.components.climate import (
     HVACMode,
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import TyphurConfigEntry
 from .util import fahrenheit_tenths_to_celsius
-from .coordinator import get_cmd_data, get_probes
+from .coordinator import TyphurDataUpdateCoordinator, get_cmd_data, get_probes
 from .entity import TyphurEntity
 
-# cookingState values reported by the device that mean an active cook.
+# cookingState values reported by the probes that mean an active cook.
 ACTIVE_COOKING_STATES = {"cooking", "running", "heating", "active", "working"}
 
 MIN_TEMP_C = 0.0
@@ -32,12 +32,23 @@ async def async_setup_entry(
 ) -> None:
     """Set up Typhur climate entities from a config entry."""
     coordinator = entry.runtime_data
-    entities = [
-        TyphurClimateEntity(coordinator, str(device["deviceId"]))
-        for device in coordinator.data or []
-        if device.get("deviceId") is not None
-    ]
-    async_add_entities(entities)
+    known_device_ids: set[str] = set()
+
+    @callback
+    def _async_add_entities() -> None:
+        """Create climate entities for any devices not yet added."""
+        entities: list[TyphurClimateEntity] = []
+        for device in coordinator.data or []:
+            device_id = str(device.get("deviceId"))
+            if not device_id or device_id == "None" or device_id in known_device_ids:
+                continue
+            known_device_ids.add(device_id)
+            entities.append(TyphurClimateEntity(coordinator, device_id))
+        if entities:
+            async_add_entities(entities)
+
+    _async_add_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_entities))
 
 
 class TyphurClimateEntity(TyphurEntity, ClimateEntity):
@@ -45,17 +56,18 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
 
     The current temperature is the average of all probe readings, the target
     temperature comes from the first probe's setParams, and the HVAC mode
-    reflects whether the device is actively cooking.
+    reflects whether any probe is actively cooking.
     """
 
     _attr_name = None
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
-    _attr_supported_features = ClimateEntityFeature(0)
+    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
     _attr_min_temp = MIN_TEMP_C
     _attr_max_temp = MAX_TEMP_C
+    _attr_target_temperature_step = 1.0
 
-    def __init__(self, coordinator, device_id: str) -> None:
+    def __init__(self, coordinator: TyphurDataUpdateCoordinator, device_id: str) -> None:
         """Initialize the climate entity."""
         super().__init__(coordinator, device_id)
         self._attr_unique_id = f"{device_id}_climate"
@@ -79,17 +91,18 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
             for set_param in probe.get("setParams") or []:
                 if not isinstance(set_param, dict):
                     continue
-                target = fahrenheit_tenths_to_celsius(set_param.get("setTemperature"))
-                if target is not None and set_param.get("setTemperature"):
-                    return target
+                raw = set_param.get("setTemperature")
+                if raw:
+                    return fahrenheit_tenths_to_celsius(raw)
         return None
 
     @property
     def hvac_mode(self) -> HVACMode:
-        """Return HEAT while the device is actively cooking, otherwise OFF."""
-        state = str(get_cmd_data(self.device).get("cookingState", "")).lower()
-        if state in ACTIVE_COOKING_STATES:
-            return HVACMode.HEAT
+        """Return HEAT while any probe is actively cooking, otherwise OFF."""
+        for probe in get_probes(self.device):
+            state = str(probe.get("cookingState", "")).lower()
+            if state in ACTIVE_COOKING_STATES:
+                return HVACMode.HEAT
         return HVACMode.OFF
 
     @property
@@ -98,16 +111,36 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
         cmd_data = get_cmd_data(self.device)
         return {
             "global_status": cmd_data.get("globalStatus"),
-            "cooking_state": cmd_data.get("cookingState"),
             "probes": [
                 {
                     "probe": probe.get("probeColor"),
+                    "cooking_state": probe.get("cookingState"),
+                    "cooking_mode": probe.get("cookingMode"),
                     "temperature_c": fahrenheit_tenths_to_celsius(
                         probe.get("curTemperature")
                     ),
                     "ambient_temperature_c": fahrenheit_tenths_to_celsius(
                         probe.get("curAmbientTemperature")
                     ),
+                    "target_temperature_c": next(
+                        (
+                            fahrenheit_tenths_to_celsius(sp.get("setTemperature"))
+                            for sp in probe.get("setParams") or []
+                            if isinstance(sp, dict) and sp.get("setTemperature")
+                        ),
+                        None,
+                    ),
+                    "cook_time_min": (
+                        round(float(probe["curCookSec"]) / 60.0, 1)
+                        if probe.get("curCookSec") is not None
+                        else None
+                    ),
+                    "cook_remaining_min": (
+                        round(float(probe["curRemainedSec"]) / 60.0, 1)
+                        if probe.get("curRemainedSec") is not None
+                        else None
+                    ),
+                    "battery": probe.get("batteryValue"),
                 }
                 for probe in get_probes(self.device)
             ],
