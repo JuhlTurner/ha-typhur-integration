@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Typhur",
+        "description": "Sign in with your Typhur account to connect your devices.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "region": "Region",
+          "country": "Country code (optional, e.g. NO, US, DE)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate with Typhur",
+        "description": "The Typhur credentials are no longer valid. Enter your password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the Typhur cloud",
+      "invalid_auth": "Invalid email or password",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Account is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cooking_time": { "name": "Cooking time" },
+      "cooking_state": { "name": "Cooking state" },
+      "battery": { "name": "Battery" },
+      "wifi_signal": { "name": "WiFi signal" }
+    }
+  }
+}
