@@ -4,6 +4,13 @@ A native Home Assistant custom integration that connects **Typhur** devices
 (e.g. Sync Quad, Sync Dual and other WT-series models) to Home Assistant
 through the Typhur cloud.
 
+> ## Disclaimer
+>
+> This project is vibe coded and not actively maintained — it was developed
+> for personal use. Feel free to fork, copy, or reuse it however you like.
+> It is **not affiliated with Typhur** and is not supported by Typhur in any
+> way. Use at your own risk.
+
 ## Features
 
 - Config flow sign-in with your Typhur account (email + password), with
