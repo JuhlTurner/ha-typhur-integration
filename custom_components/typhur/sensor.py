@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -23,12 +24,26 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from . import TyphurConfigEntry
-from .util import fahrenheit_tenths_to_celsius
+from .util import (
+    cooking_progress_percent,
+    fahrenheit_tenths_to_celsius,
+    timestamp_to_seconds,
+)
 from .coordinator import get_cmd_data, get_probes
 from .entity import TyphurEntity
 
 # Keys that may carry the cooking time at the device level, in minutes or seconds.
 COOKING_TIME_KEYS = ("cookingTime", "cookTime", "elapsedTime", "cookingDuration")
+
+# Keys that may carry the cook start/end timestamps (epoch seconds or ms).
+START_TIME_KEYS = ("startTime", "cookStartTime", "cookingStartTime", "startTimestamp")
+END_TIME_KEYS = (
+    "endTime",
+    "cookEndTime",
+    "cookingEndTime",
+    "endTimestamp",
+    "expectEndTime",
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,6 +85,30 @@ def _cooking_state(device: dict[str, Any]) -> StateType:
         if probe.get("cookingState"):
             return probe.get("cookingState")
     return None
+
+
+def _first_timestamp(device: dict[str, Any], keys: tuple[str, ...]) -> float | None:
+    """Return the first matching timestamp (epoch seconds) from cmdData or probes."""
+    for key in keys:
+        ts = timestamp_to_seconds(get_cmd_data(device).get(key))
+        if ts is not None:
+            return ts
+    for probe in get_probes(device):
+        for key in keys:
+            ts = timestamp_to_seconds(probe.get(key))
+            if ts is not None:
+                return ts
+    return None
+
+
+def _cooking_progress(device: dict[str, Any]) -> StateType:
+    """Return cooking progress in percent from the cook start/end times.
+
+    Stays unknown until an end time is reported by the device.
+    """
+    start = _first_timestamp(device, START_TIME_KEYS)
+    end = _first_timestamp(device, END_TIME_KEYS)
+    return cooking_progress_percent(start, end, time.time())
 
 
 def _target_temperature(device: dict[str, Any]) -> StateType:
@@ -131,6 +170,14 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         value_fn=_target_temperature,
+    ),
+    TyphurSensorEntityDescription(
+        key="cooking_progress",
+        translation_key="cooking_progress",
+        name="Cooking progress",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        value_fn=_cooking_progress,
     ),
     TyphurSensorEntityDescription(
         key="cooking_state",

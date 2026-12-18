@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import time
 import uuid
+from typing import Any
 
 from .const import APP_DEVICE_SN, APP_ID, APP_VERSION, SIGN_CONSTANT
 
@@ -19,6 +20,35 @@ def fahrenheit_tenths_to_celsius(value: float | int | None) -> float | None:
     if value is None:
         return None
     return round((float(value) / 10.0 - 32.0) * 5.0 / 9.0)
+
+
+def timestamp_to_seconds(value: Any) -> float | None:
+    """Normalize an epoch timestamp (seconds or milliseconds) to seconds."""
+    if value is None:
+        return None
+    try:
+        ts = float(value)
+    except (TypeError, ValueError):
+        return None
+    if ts <= 0:
+        return None
+    if ts >= 1e11:
+        ts /= 1000.0
+    return ts
+
+
+def cooking_progress_percent(
+    start: float | None, end: float | None, now: float
+) -> float | None:
+    """Return progress from start to end as a percentage (0-100).
+
+    Returns None when the end time is missing or not after the start time,
+    so the sensor stays unknown until an end time is available.
+    """
+    if start is None or end is None or end <= start:
+        return None
+    percent = (now - start) / (end - start) * 100.0
+    return round(min(100.0, max(0.0, percent)), 1)
 
 
 def build_signed_headers(token: str, body: str, region_code: str) -> dict[str, str]:

@@ -12,7 +12,8 @@ through the Typhur cloud.
 - Cloud polling of all devices bound to your account
 - Climate entity per device: current temperature (probe average), target
   temperature, and HVAC mode (HEAT while cooking, otherwise OFF)
-- Sensors per device: online status, cooking time, target temperature,
+- Sensors per device: online status, cooking time, cooking progress (% done,
+  available once the device reports a cook end time), target temperature,
   cooking state, battery, WiFi signal
 - Entities automatically become unavailable when the device reports offline
 
