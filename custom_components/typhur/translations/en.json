@@ -31,6 +31,7 @@
   },
   "entity": {
     "sensor": {
+      "status": { "name": "Status" },
       "cooking_time": { "name": "Cooking time" },
       "cooking_state": { "name": "Cooking state" },
       "battery": { "name": "Battery" },
