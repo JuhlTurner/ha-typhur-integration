@@ -39,9 +39,6 @@
       "cooking_state": { "name": "Cooking state" },
       "battery": { "name": "Battery" },
       "wifi_signal": { "name": "WiFi signal" }
-    },
-    "climate": {
-      "typhur": { "name": "Typhur" }
     }
   }
 }
