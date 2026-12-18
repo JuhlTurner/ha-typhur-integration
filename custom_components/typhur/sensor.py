@@ -61,6 +61,17 @@ def _first_cooking_time(device: dict[str, Any]) -> StateType:
     return None
 
 
+def _cooking_state(device: dict[str, Any]) -> StateType:
+    """Return the cooking state from the device or its first active probe."""
+    state = get_cmd_data(device).get("cookingState")
+    if state:
+        return state
+    for probe in get_probes(device):
+        if probe.get("cookingState"):
+            return probe.get("cookingState")
+    return None
+
+
 def _target_temperature(device: dict[str, Any]) -> StateType:
     """Return the target temperature of the first probe with a setpoint, in Celsius."""
     for probe in get_probes(device):
@@ -102,7 +113,7 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         key="cooking_state",
         translation_key="cooking_state",
         name="Cooking state",
-        value_fn=lambda device: get_cmd_data(device).get("cookingState"),
+        value_fn=_cooking_state,
     ),
     TyphurSensorEntityDescription(
         key="battery",
