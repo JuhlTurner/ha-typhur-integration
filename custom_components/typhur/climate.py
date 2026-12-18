@@ -4,12 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.climate import (
-    ClimateEntity,
-    ClimateEntityFeature,
-    HVACMode,
-)
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.components.climate import ClimateEntity, HVACMode
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -62,10 +58,8 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
     _attr_name = None
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
-    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
     _attr_min_temp = MIN_TEMP_C
     _attr_max_temp = MAX_TEMP_C
-    _attr_target_temperature_step = 1.0
 
     def __init__(self, coordinator: TyphurDataUpdateCoordinator, device_id: str) -> None:
         """Initialize the climate entity."""
@@ -109,8 +103,15 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return additional cook details."""
         cmd_data = get_cmd_data(self.device)
+        probes = get_probes(self.device)
+        cooking_state = next(
+            (probe.get("cookingState") for probe in probes if probe.get("cookingState")),
+            None,
+        )
         return {
             "global_status": cmd_data.get("globalStatus"),
+            "cooking_state": cooking_state,
+            "target_temperature_c": self.native_target_temperature,
             "probes": [
                 {
                     "probe": probe.get("probeColor"),
@@ -142,7 +143,7 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
                     ),
                     "battery": probe.get("batteryValue"),
                 }
-                for probe in get_probes(self.device)
+                for probe in probes
             ],
         }
 
