@@ -132,7 +132,7 @@ def _current_temperature(device: dict[str, Any]) -> StateType:
     ]
     if not temps:
         return None
-    return round(sum(temps) / len(temps))
+    return round(sum(temps) / len(temps), 1)
 
 
 DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
