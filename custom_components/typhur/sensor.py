@@ -27,7 +27,7 @@ from .util import fahrenheit_tenths_to_celsius
 from .coordinator import get_cmd_data, get_probes
 from .entity import TyphurEntity
 
-# Keys that may carry the elapsed cooking time, in minutes or seconds.
+# Keys that may carry the cooking time at the device level, in minutes or seconds.
 COOKING_TIME_KEYS = ("cookingTime", "cookTime", "elapsedTime", "cookingDuration")
 
 
@@ -38,7 +38,9 @@ class TyphurSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], StateType]
 
 
-def _first_cooking_time(cmd_data: dict[str, Any]) -> StateType:
+def _first_cooking_time(device: dict[str, Any]) -> StateType:
+    """Return elapsed cooking time in minutes from the device or its probes."""
+    cmd_data = get_cmd_data(device)
     for key in COOKING_TIME_KEYS:
         value = cmd_data.get(key)
         if value is None:
@@ -47,6 +49,27 @@ def _first_cooking_time(cmd_data: dict[str, Any]) -> StateType:
             return round(float(value), 1)
         except (TypeError, ValueError):
             continue
+    for probe in get_probes(device):
+        for key in ("curCookSec", "totalCookSec"):
+            value = probe.get(key)
+            if value is None:
+                continue
+            try:
+                return round(float(value) / 60.0, 1)
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+def _target_temperature(device: dict[str, Any]) -> StateType:
+    """Return the target temperature of the first probe with a setpoint, in Celsius."""
+    for probe in get_probes(device):
+        for set_param in probe.get("setParams") or []:
+            if not isinstance(set_param, dict):
+                continue
+            target = fahrenheit_tenths_to_celsius(set_param.get("setTemperature"))
+            if target is not None and set_param.get("setTemperature"):
+                return target
     return None
 
 
@@ -64,7 +87,16 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTime.MINUTES,
-        value_fn=lambda device: _first_cooking_time(get_cmd_data(device)),
+        value_fn=_first_cooking_time,
+    ),
+    TyphurSensorEntityDescription(
+        key="target_temperature",
+        translation_key="target_temperature",
+        name="Target temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=_target_temperature,
     ),
     TyphurSensorEntityDescription(
         key="cooking_state",
@@ -111,7 +143,20 @@ async def async_setup_entry(
         for probe in get_probes(device):
             probe_color = probe.get("probeColor")
             if probe_color:
-                entities.append(TyphurProbeTemperatureSensor(coordinator, device_id, str(probe_color)))
+                entities.append(
+                    TyphurProbeTemperatureSensor(
+                        coordinator, device_id, str(probe_color), "curTemperature", "temperature"
+                    )
+                )
+                entities.append(
+                    TyphurProbeTemperatureSensor(
+                        coordinator,
+                        device_id,
+                        str(probe_color),
+                        "curAmbientTemperature",
+                        "ambient_temperature",
+                    )
+                )
     async_add_entities(entities)
 
 
@@ -138,24 +183,32 @@ class TyphurDeviceSensor(TyphurEntity, SensorEntity):
 
 
 class TyphurProbeTemperatureSensor(TyphurEntity, SensorEntity):
-    """Temperature sensor for a single probe."""
+    """Temperature sensor for a single probe (probe or ambient reading)."""
 
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
 
-    def __init__(self, coordinator, device_id: str, probe_color: str) -> None:
+    def __init__(
+        self,
+        coordinator,
+        device_id: str,
+        probe_color: str,
+        value_key: str,
+        suffix: str,
+    ) -> None:
         """Initialize the probe sensor."""
         super().__init__(coordinator, device_id)
         self._probe_color = probe_color
+        self._value_key = value_key
         label = probe_color.replace("probe", "Probe ")
-        self._attr_name = f"{label} temperature"
-        self._attr_unique_id = f"{device_id}_{probe_color}_temperature"
+        self._attr_name = f"{label} {suffix.replace('_', ' ')}"
+        self._attr_unique_id = f"{device_id}_{probe_color}_{suffix}"
 
     @property
     def native_value(self) -> StateType:
         """Return the probe temperature in Celsius."""
         for probe in get_probes(self.device):
             if probe.get("probeColor") == self._probe_color:
-                return fahrenheit_tenths_to_celsius(probe.get("curTemperature"))
+                return fahrenheit_tenths_to_celsius(probe.get(self._value_key))
         return None

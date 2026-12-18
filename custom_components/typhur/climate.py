@@ -87,8 +87,11 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
     @property
     def hvac_mode(self) -> HVACMode:
         """Return HEAT while the device is actively cooking, otherwise OFF."""
-        state = str(get_cmd_data(self.device).get("cookingState", "")).lower()
-        if state in ACTIVE_COOKING_STATES:
+        states = [str(get_cmd_data(self.device).get("cookingState", "")).lower()]
+        states.extend(
+            str(probe.get("cookingState", "")).lower() for probe in get_probes(self.device)
+        )
+        if any(state in ACTIVE_COOKING_STATES for state in states):
             return HVACMode.HEAT
         return HVACMode.OFF
 
@@ -98,7 +101,14 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
         cmd_data = get_cmd_data(self.device)
         return {
             "global_status": cmd_data.get("globalStatus"),
-            "cooking_state": cmd_data.get("cookingState"),
+            "cooking_state": next(
+                (
+                    probe.get("cookingState")
+                    for probe in get_probes(self.device)
+                    if probe.get("cookingState")
+                ),
+                cmd_data.get("cookingState"),
+            ),
             "probes": [
                 {
                     "probe": probe.get("probeColor"),
@@ -107,6 +117,16 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
                     ),
                     "ambient_temperature_c": fahrenheit_tenths_to_celsius(
                         probe.get("curAmbientTemperature")
+                    ),
+                    "target_temperature_c": fahrenheit_tenths_to_celsius(
+                        next(
+                            (
+                                sp.get("setTemperature")
+                                for sp in probe.get("setParams") or []
+                                if isinstance(sp, dict) and sp.get("setTemperature")
+                            ),
+                            None,
+                        )
                     ),
                 }
                 for probe in get_probes(self.device)

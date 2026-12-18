@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import TyphurDataUpdateCoordinator, get_device_status
+from .coordinator import TyphurDataUpdateCoordinator, get_cmd_data, get_device_status
 
 
 class TyphurEntity(CoordinatorEntity[TyphurDataUpdateCoordinator]):
@@ -30,6 +30,15 @@ class TyphurEntity(CoordinatorEntity[TyphurDataUpdateCoordinator]):
             model=device.get("deviceModel") or "Typhur",
             sw_version=device.get("firmwareVersion"),
         )
+
+    @property
+    def available(self) -> bool:
+        """Entities are available while the device reports itself online."""
+        if not super().available:
+            return False
+        if not self.device:
+            return False
+        return str(get_cmd_data(self.device).get("globalStatus", "")).lower() == "online"
 
     @property
     def device(self) -> dict[str, Any]:
