@@ -49,7 +49,7 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
     """
 
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
     _attr_supported_features = ClimateEntityFeature(0)
     _attr_min_temp = MIN_TEMP_C
@@ -61,7 +61,7 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
         self._attr_unique_id = f"{device_id}_climate"
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the average probe temperature in Celsius."""
         temps = [
             t
@@ -73,7 +73,7 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
         return round(sum(temps) / len(temps), 1)
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the target temperature of the first probe with a setpoint."""
         for probe in get_probes(self.device):
             for set_param in probe.get("setParams") or []:

@@ -56,8 +56,11 @@ class TyphurDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
     async def _async_update_data(self) -> list[dict[str, Any]]:
         """Fetch the latest device list (including status) from Typhur."""
         try:
-            return await self.client.async_get_devices()
+            devices = await self.client.async_get_devices()
         except TyphurAuthError as err:
             raise ConfigEntryAuthFailed from err
         except TyphurConnectionError as err:
             raise UpdateFailed(str(err)) from err
+        for device in devices:
+            _LOGGER.debug("Typhur device payload: %s", device)
+        return devices
