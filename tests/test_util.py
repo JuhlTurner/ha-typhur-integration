@@ -1,0 +1,66 @@
+"""Tests for the pure helper functions (no Home Assistant required)."""
+
+import hashlib
+import re
+
+from custom_components.typhur.const import (
+    APP_DEVICE_SN,
+    APP_ID,
+    APP_VERSION,
+    SIGN_CONSTANT,
+)
+from custom_components.typhur.util import (
+    build_signed_headers,
+    fahrenheit_tenths_to_celsius,
+    md5_hex,
+)
+
+
+def test_md5_hex():
+    assert md5_hex("password") == hashlib.md5(b"password").hexdigest()
+
+
+def test_fahrenheit_tenths_to_celsius():
+    assert fahrenheit_tenths_to_celsius(32 * 10) == 0.0
+    assert fahrenheit_tenths_to_celsius(212 * 10) == 100.0
+    assert fahrenheit_tenths_to_celsius(750) == round((75.0 - 32.0) * 5 / 9, 1)
+    assert fahrenheit_tenths_to_celsius(None) is None
+
+
+def test_build_signed_headers_structure():
+    headers = build_signed_headers("sometoken", "{}", "NO")
+    assert headers["x-appId"] == APP_ID
+    assert headers["x-appVersion"] == APP_VERSION
+    assert headers["x-deviceSn"] == APP_DEVICE_SN
+    assert headers["x-lang"] == "en_US"
+    assert headers["x-region"] == "NO"
+    assert headers["x-token"] == "sometoken"
+    assert headers["Content-Type"] == "application/json"
+    assert re.fullmatch(r"[0-9a-f]{32}", headers["x-sign"])
+    assert re.fullmatch(r"[0-9a-f]{32}", headers["x-nonce"])
+    assert headers["x-timestamp"].isdigit()
+
+
+def test_build_signed_headers_sign_matches_spec():
+    body = '{"a":1}'
+    headers = build_signed_headers("tok", body, "US")
+    parts = ";".join(
+        f"{k}={headers[k]}"
+        for k in (
+            "x-appId",
+            "x-appVersion",
+            "x-deviceSn",
+            "x-lang",
+            "x-nonce",
+            "x-region",
+            "x-timestamp",
+            "x-token",
+        )
+    )
+    expected = hashlib.md5(f"{SIGN_CONSTANT}|{parts}|{body}".encode()).hexdigest()
+    assert headers["x-sign"] == expected
+
+
+def test_build_signed_headers_empty_token_omitted():
+    headers = build_signed_headers("", "{}", "NO")
+    assert "x-token" not in headers
