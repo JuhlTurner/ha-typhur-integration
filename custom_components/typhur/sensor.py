@@ -52,6 +52,12 @@ def _first_cooking_time(cmd_data: dict[str, Any]) -> StateType:
 
 DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
     TyphurSensorEntityDescription(
+        key="status",
+        translation_key="status",
+        name="Status",
+        value_fn=lambda device: get_cmd_data(device).get("globalStatus"),
+    ),
+    TyphurSensorEntityDescription(
         key="cooking_time",
         translation_key="cooking_time",
         name="Cooking time",

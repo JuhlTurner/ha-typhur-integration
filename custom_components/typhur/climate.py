@@ -97,6 +97,7 @@ class TyphurClimateEntity(TyphurEntity, ClimateEntity):
         """Return additional cook details."""
         cmd_data = get_cmd_data(self.device)
         return {
+            "global_status": cmd_data.get("globalStatus"),
             "cooking_state": cmd_data.get("cookingState"),
             "probes": [
                 {
