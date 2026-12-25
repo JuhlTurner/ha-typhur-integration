@@ -11,7 +11,6 @@ from custom_components.typhur.const import (
 )
 from custom_components.typhur.util import (
     build_signed_headers,
-    cooking_progress_percent,
     fahrenheit_tenths_to_celsius,
     md5_hex,
     timestamp_to_seconds,
@@ -78,21 +77,3 @@ def test_timestamp_to_seconds():
     assert timestamp_to_seconds(0) is None
     assert timestamp_to_seconds(-5) is None
     assert timestamp_to_seconds("not-a-number") is None
-
-
-def test_cooking_progress_percent():
-    start = 1_700_000_000.0
-    end = start + 3600.0
-    assert cooking_progress_percent(start, end, start) == 0.0
-    assert cooking_progress_percent(start, end, start + 1800.0) == 50.0
-    assert cooking_progress_percent(start, end, end) == 100.0
-    assert cooking_progress_percent(start, end, end + 600.0) == 100.0
-    assert cooking_progress_percent(start, end, start - 600.0) == 0.0
-
-
-def test_cooking_progress_percent_unavailable_without_end_time():
-    start = 1_700_000_000.0
-    assert cooking_progress_percent(start, None, start + 100.0) is None
-    assert cooking_progress_percent(None, start + 3600.0, start + 100.0) is None
-    assert cooking_progress_percent(start, start, start + 100.0) is None
-    assert cooking_progress_percent(start, start - 10.0, start + 100.0) is None
