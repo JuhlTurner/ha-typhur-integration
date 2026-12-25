@@ -41,20 +41,6 @@ def timestamp_to_seconds(value: Any) -> float | None:
     return ts
 
 
-def cooking_progress_percent(
-    start: float | None, end: float | None, now: float
-) -> float | None:
-    """Return progress from start to end as a percentage (0-100).
-
-    Returns None when the end time is missing or not after the start time,
-    so the sensor stays unknown until an end time is available.
-    """
-    if start is None or end is None or end <= start:
-        return None
-    percent = (now - start) / (end - start) * 100.0
-    return round(min(100.0, max(0.0, percent)), 1)
-
-
 def build_signed_headers(token: str, body: str, region_code: str) -> dict[str, str]:
     """Build the signed request headers used by every Typhur API call.
 
