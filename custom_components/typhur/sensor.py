@@ -125,7 +125,11 @@ def _target_temperature(device: dict[str, Any]) -> StateType:
 
 def _ambient_temperature(device: dict[str, Any]) -> StateType:
     """Return the ambient (grill chamber) temperature in Celsius."""
-    return fahrenheit_tenths_to_celsius(get_cmd_data(device).get("ambientTemperature"))
+    for probe in get_probes(device):
+        temp = fahrenheit_tenths_to_celsius(probe.get("curAmbientTemperature"))
+        if temp is not None:
+            return temp
+    return None
 
 
 def _current_temperature(device: dict[str, Any]) -> StateType:
