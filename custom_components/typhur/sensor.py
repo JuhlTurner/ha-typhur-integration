@@ -76,6 +76,22 @@ def _first_cooking_time(device: dict[str, Any]) -> StateType:
     return None
 
 
+def _remaining_cooking_time(device: dict[str, Any]) -> StateType:
+    """Return remaining cooking time in minutes from the probes or end time."""
+    for probe in get_probes(device):
+        value = probe.get("curRemainedSec")
+        if value is None:
+            continue
+        try:
+            return round(max(0.0, float(value)) / 60.0, 1)
+        except (TypeError, ValueError):
+            continue
+    end = _first_timestamp(device, END_TIME_KEYS)
+    if end is not None:
+        return round(max(0.0, end - time.time()) / 60.0, 1)
+    return None
+
+
 def _cooking_state(device: dict[str, Any]) -> StateType:
     """Return the cooking state from the device or its first active probe."""
     state = get_cmd_data(device).get("cookingState")
@@ -161,6 +177,16 @@ DEVICE_SENSORS: tuple[TyphurSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         icon="mdi:timer-outline",
         value_fn=_first_cooking_time,
+    ),
+    TyphurSensorEntityDescription(
+        key="remaining_cooking_time",
+        translation_key="remaining_cooking_time",
+        name="Remaining cooking time",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        icon="mdi:timer-sand",
+        value_fn=_remaining_cooking_time,
     ),
     TyphurSensorEntityDescription(
         key="current_temperature",

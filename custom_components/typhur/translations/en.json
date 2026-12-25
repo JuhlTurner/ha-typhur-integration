@@ -33,6 +33,7 @@
     "sensor": {
       "status": { "name": "Status" },
       "cooking_time": { "name": "Cooking time" },
+      "remaining_cooking_time": { "name": "Remaining cooking time" },
       "current_temperature": { "name": "Current temperature" },
       "ambient_temperature": { "name": "Ambient temperature" },
       "cooking_progress": { "name": "Cooking progress" },
